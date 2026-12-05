@@ -11,12 +11,13 @@
 <div class="stageFoot"><span id="modeLabel" class="small">Live preview</span><div class="actions"><button id="preview" class="primary">▶ Preview wallpaper</button><button id="compare" aria-pressed="false">Original</button><button id="pause" aria-pressed="false">Pause</button></div></div></div>
 <p id="status" class="info" role="status" aria-live="polite">Opening the example…</p></div>
 <aside><section><h2>Moving subject</h2><div class="actions tools"><button id="auto">Auto-select</button><button id="frame" aria-pressed="false">Frame</button><button id="add" aria-pressed="false">Add</button><button id="erase" aria-pressed="false">Erase</button></div>
+<div id="partsBox"><h2 style="margin:14px 0 6px">Hinged detail <small class="small">optional</small></h2><div class="actions tools"><button id="partAdd" aria-pressed="false">Paint detail</button><button id="partErase" aria-pressed="false">Erase detail</button><button id="hinge" aria-pressed="false">Set hinge</button></div></div>
 <div id="brushBox" hidden><label class="range" for="brush">Brush diameter <output id="brushVal">6%</output></label><input id="brush" type="range" min="1" max="30" value="6"></div>
 <div class="row"><label class="check" style="margin:0"><input id="overlay" type="checkbox"> Show selection</label><button class="linkbtn" id="undo" disabled>Undo edit</button></div></section>
-<section><h2>Motion</h2><label for="style" class="small">Animation style</label><select id="style"><option value="3" selected>Portrait breeze</option><option value="4">Graphic pulse</option><option value="5">Reflected sky</option><option value="0">Sway</option><option value="1">Breathe</option><option value="2">Ripple</option></select>
-<label class="check" id="airRow"><input id="air" type="checkbox" checked> Atmospheric particles and light</label>
+<section><h2>Motion</h2><label for="style" class="small">Animation style</label><select id="style"><optgroup label="Layered edits"><option value="6" selected>Layer drift</option><option value="7">Manga impact</option><option value="8">Cutout swing</option></optgroup><optgroup label="Distortion effects"><option value="3">Portrait breeze</option><option value="4">Graphic pulse</option><option value="5">Reflected sky</option><option value="0">Sway</option><option value="1">Breathe</option><option value="2">Ripple</option></optgroup></select>
+<label class="check" id="airRow" hidden><input id="air" type="checkbox" checked> <span id="airLabel">Atmospheric particles and light</span></label>
 <div id="waterRow" hidden><label class="range" for="water">Reflection begins <output id="waterVal">52%</output></label><input id="water" type="range" min="5" max="95" value="52"></div>
-<div class="arrowTools"><button id="arrow" aria-pressed="false">Draw motion arrows</button><button id="removeArrow" class="linkbtn" disabled>Undo arrow</button></div>
+<div class="arrowTools" id="arrowTools" hidden><button id="arrow" aria-pressed="false">Draw motion arrows</button><button id="removeArrow" class="linkbtn" disabled>Undo arrow</button></div>
 <div id="reachRow" hidden><label class="range" for="reach">Arrow radius <output id="reachVal">17%</output></label><input id="reach" type="range" min="3" max="40" value="17"></div>
 <label for="intensity" class="range">Intensity <output id="intVal">55%</output></label><input id="intensity" type="range" min="0" max="100" value="55">
 <label for="period" class="range">Loop duration <output id="perVal">6 s</output></label><input id="period" type="range" min="2" max="16" value="6"></section>
@@ -32,6 +33,46 @@
 // Holynski et al.: Animating Pictures with Eulerian Motion Fields, CVPR 2021. Stillmotion uses hand-designed periodic displacements.
 // https://github.com/rocksdanister/lively/wiki/Lively-Wallpaper-File
 // https://github.com/rocksdanister/depthmap-wallpaper/blob/main/LivelyInfo.json
+// Extend visible colors behind cut edges. Each new band averages its already-filled
+// neighbors. The interior only appears where a moving cutout reveals it.
+function extendPlate(photo, mask, width, height, part){
+  const area=width*height, out=new Uint8Array(photo.length);
+  const depth=new Int32Array(area).fill(-1),queue=new Int32Array(area);
+  let end=0;
+  function hidden(i){
+    return mask[4*i+2]>20 || (!part && mask[4*i]>20);
+  }
+  for(let i=0;i<area;i++){
+    const j=4*i;
+    if(hidden(i))continue;
+    const x=i%width, y=Math.floor(i/width);
+    if((x&&hidden(i-1)) || (x+1<width&&hidden(i+1)) ||
+       (y&&hidden(i-width)) || (y+1<height&&hidden(i+width)))continue;
+    depth[i]=0;queue[end++]=i;
+    out[j]=photo[j];out[j+1]=photo[j+1];out[j+2]=photo[j+2];
+    out[j+3]=part?mask[j]:photo[j+3];
+  }
+  if(!end){out.set(photo);if(part)for(let i=0;i<area;i++)out[4*i+3]=0;return out;}
+  for(let read=0;read<end;read++){
+    const i=queue[read],x=i%width,y=Math.floor(i/width);
+    if(x)visit(i-1,i);if(x+1<width)visit(i+1,i);
+    if(y)visit(i-width,i);if(y+1<height)visit(i+width,i);
+  }
+  function visit(i,from){
+    if(depth[i]>=0)return;
+    depth[i]=depth[from]+1;queue[end++]=i;
+    const x=i%width,y=Math.floor(i/width), neighbors=[];
+    if(x)neighbors.push(i-1);if(x+1<width)neighbors.push(i+1);
+    if(y)neighbors.push(i-width);if(y+1<height)neighbors.push(i+width);
+    let count=0,r=0,g=0,b=0,a=0;
+    for(const n of neighbors){
+      if(depth[n]<0||depth[n]>=depth[i])continue;
+      count++;r+=out[4*n];g+=out[4*n+1];b+=out[4*n+2];a+=out[4*n+3];
+    }
+    out[4*i]=r/count;out[4*i+1]=g/count;out[4*i+2]=b/count;out[4*i+3]=a/count;
+  }
+  return out;
+}
 // Texture coordinates use a top-left origin to match the editor's selection canvas.
 function createRenderer(canvas) {
   const gl = canvas.getContext('webgl2', {alpha:false, antialias:false, depth:false, preserveDrawingBuffer:false});
@@ -43,7 +84,9 @@ function createRenderer(canvas) {
   const fragment = `#version 300 es
   precision highp float;
   in vec2 uv; out vec4 color;
-  uniform sampler2D photo, field;
+  uniform sampler2D photo, field, backgroundPlate, bodyPlate;
+  uniform vec2 pivot;
+  uniform int hasPart;
   uniform vec2 sourceSize, screenSize, center;
   uniform float phase, strength, radius;
   uniform int mode, cover, detail, overlay, atmosphere, arrowCount;
@@ -103,6 +146,49 @@ function createRenderer(canvas) {
     float outer=smoothstep(.35+.31*random,.76+.18*random,length(v));
     return (1.-smoothstep(.018,.13,angleDistance))*outer*pow(.5-.5*cos(t),4.)*step(.48,random);
   }
+  vec3 paper(vec4 sampleColor){
+    return mix(vec3(.055,.065,.062),sampleColor.rgb,sampleColor.a);
+  }
+  bool onPage(vec2 coord){
+    return all(greaterThanEqual(coord,vec2(0.))) && all(lessThanEqual(coord,vec2(1.)));
+  }
+  // Rigid inverse transformation in pixel space. Uniform zoom maintains aspect ratio.
+  vec2 layerUV(vec2 p,vec2 anchor,vec2 travel,float angle,float zoom){
+    float c=cos(angle),s=sin(angle);
+    vec2 xy=(p-anchor)*sourceSize-travel;
+    return anchor+mat2(c,-s,s,c)*xy/(zoom*sourceSize);
+  }
+  vec3 cutoutEdit(vec2 p,float scale,float t){
+    float unit=min(sourceSize.x,sourceSize.y);
+    float push=(1.-cos(t))*.5;
+    float beat=smoothstep(.08,.39,fract(phase))*(1.-smoothstep(.46,.86,fract(phase)));
+    float cue=mode==7?beat:push;
+    float amt=strength;
+    float zoom=1.+amt*cue*(mode==7?.125:.046);
+    // Both layers share a camera. A second translation produces depth at their boundary.
+    vec2 backUV=center+(p-center)/zoom;
+    vec2 shift=amt*unit*vec2(.012*sin(t),-.006*cue);
+    float turn=mode==8?.038*sin(t):.005*sin(t);
+    vec2 frontUV=layerUV(backUV,mode==8 && hasPart==0?pivot:center,shift,amt*turn,1.+amt*.014*cue);
+    vec2 backMask=texture(field,backUV).rb;
+    vec3 back=mix(paper(readPhoto(backUV,scale*zoom)),paper(texture(backgroundPlate,backUV)),max(backMask.r,backMask.g));
+    vec2 m=texture(field,frontUV).rb;
+    vec4 repaired=texture(bodyPlate,frontUV);
+    vec3 face=mix(paper(readPhoto(frontUV,scale*zoom)),repaired.rgb,m.g);
+    float bodyAlpha=onPage(frontUV)?mix(m.r,repaired.a,m.g):0.;
+    vec3 composed=mix(back,face,bodyAlpha);
+    float swing=amt*(mode==8?.24:.115)*(sin(t)+.16*sin(2.*t));
+    vec2 partUV=layerUV(frontUV,pivot,vec2(0.),swing,1.);
+    float partAlpha=onPage(partUV)?texture(field,partUV).b:0.;
+    composed=mix(composed,paper(readPhoto(partUV,scale*zoom)),partAlpha);
+    if(atmosphere==1 && mode==7){
+      float accent=amt*smoothstep(.24,.39,fract(phase))*(1.-smoothstep(.39,.52,fract(phase)));
+      float ink=dot(composed,vec3(.21,.72,.07));
+      vec3 toned=mix(vec3(.11,.08,.13),vec3(.98,.9,.78),smoothstep(.14,.84,ink));
+      composed=mix(composed,toned,.65*accent*(1.-max(bodyAlpha,partAlpha)));
+    }
+    return composed;
+  }
   void main(){
     vec2 ratio=screenSize/sourceSize;
     float scale=cover==1?max(ratio.x,ratio.y):min(ratio.x,ratio.y);
@@ -111,6 +197,16 @@ function createRenderer(canvas) {
     vec2 mask=texture(field,p).rg;
     vec2 rel=(p-center)*sourceSize/max(radius,1.);
     float t=6.28318530718*fract(phase);
+    if(mode>=6){
+      vec3 rgb=paper(readPhoto(p,scale));
+      if(overlay==1){
+        rgb=mix(rgb,vec3(.65,.99,.38),.48*mask.r);
+        rgb=mix(rgb,vec3(1.,.49,.25),.7*texture(field,p).b);
+      }else if(fract(phase)>0. && strength>0.){
+        rgb=cutoutEdit(p,scale,t);
+      }
+      color=vec4(rgb,1.);return;
+    }
     vec2 move;
     if(mode==0)move=vec2((.64-.42*clamp(rel.y,-1.,1.))*sin(t),.16*sin(2.*t));
     else if(mode==1)move=clamp(rel,vec2(-1.),vec2(1.))*sin(t);
@@ -160,10 +256,34 @@ function createRenderer(canvas) {
   const pos=gl.getAttribLocation(program,'pos'), vbo=gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER,vbo);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,1,-1,-1,1,1,1]),gl.STATIC_DRAW);
   gl.enableVertexAttribArray(pos);gl.vertexAttribPointer(pos,2,gl.FLOAT,false,0,0);
-  const loc={};for(const name of ['photo','field','sourceSize','screenSize','center','phase','strength','radius','mode','cover','detail','overlay','atmosphere','arrowCount','arrows[0]','horizon','reach'])loc[name]=gl.getUniformLocation(program,name);
+  const loc={};for(const name of ['photo','field','backgroundPlate','bodyPlate','pivot','hasPart','sourceSize','screenSize','center','phase','strength','radius','mode','cover','detail','overlay','atmosphere','arrowCount','arrows[0]','horizon','reach'])loc[name]=gl.getUniformLocation(program,name);
   gl.uniform1i(loc.photo,0);gl.uniform1i(loc.field,1);
-  const tex=[gl.createTexture(),gl.createTexture()];
+  gl.uniform1i(loc.backgroundPlate,2);gl.uniform1i(loc.bodyPlate,3);
+  const tex=Array.from({length:4},()=>gl.createTexture());
+  const inputs=[];
+  let platesDirty=true;
+  function uploadPlate(slot,w,h,bytes){
+    gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(gl.TEXTURE_2D,tex[slot]);
+    for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
+    for(const p of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,p,gl.LINEAR);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,bytes);
+  }
+  for(const slot of [2,3])uploadPlate(slot,1,1,new Uint8Array(4));
+  function updatePlates(){
+    const w=inputs[1].width,h=inputs[1].height;
+    const temp=document.createElement('canvas');temp.width=w;temp.height=h;
+    const ctx=temp.getContext('2d',{willReadFrequently:true});
+    function pixels(input){
+      ctx.clearRect(0,0,w,h);ctx.drawImage(input,0,0,w,h);
+      return ctx.getImageData(0,0,w,h).data;
+    }
+    const photo=pixels(inputs[0]),mask=pixels(inputs[1]);
+    uploadPlate(2,w,h,extendPlate(photo,mask,w,h,false));
+    if(mask.some((value,i)=>i%4===2&&value>0))uploadPlate(3,w,h,extendPlate(photo,mask,w,h,true));
+    platesDirty=false;
+  }
   function upload(slot,img){
+    inputs[slot]=img;platesDirty=true;
     gl.activeTexture(gl.TEXTURE0+slot);gl.bindTexture(gl.TEXTURE_2D,tex[slot]);
     for(const p of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,p,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
@@ -173,6 +293,9 @@ function createRenderer(canvas) {
     if(gl.getError()!==gl.NO_ERROR)throw Error('The graphics device could not load this texture.');
   }
   return {upload, dispose(){gl.getExtension('WEBGL_lose_context')?.loseContext();}, limit:gl.getParameter(gl.MAX_TEXTURE_SIZE), draw(cfg,t,overlay=false,target=null){
+    if(cfg.mode>=6&&!overlay&&t!==0&&platesDirty)updatePlates();
+    const pivot=cfg.pivot||cfg.autoPivot||[cfg.cx,cfg.cy];
+    gl.uniform2f(loc.pivot,pivot[0],pivot[1]);gl.uniform1i(loc.hasPart,+!!cfg.hasPart);
     const dpr=window.devicePixelRatio||1;
     const w=Math.max(1,target?target.width:Math.round(canvas.clientWidth*dpr)), h=Math.max(1,target?target.height:Math.round(canvas.clientHeight*dpr));
     if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
@@ -346,7 +469,7 @@ async function playWallpaper(payload){
 }
 function playerHTML(payload){
   const serialized=JSON.stringify(payload).replace(/</g,'\\u003c');
-  const js=[createRenderer,decodeImage,playWallpaper].map(f=>f.toString()).join('\n');
+  const js=[extendPlate,createRenderer,decodeImage,playWallpaper].map(f=>f.toString()).join('\n');
   return '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stillmotion wallpaper</title><style>*{box-sizing:border-box}html,body{margin:0;background:#0e110f;height:100%;overflow:hidden}img,canvas{position:absolute;inset:0;width:100%;height:100%;display:block}canvas{visibility:hidden}</style><body><img alt=""><canvas aria-label="Live wallpaper"></canvas><script>'+js+'\nplayWallpaper('+serialized+');<'+ '/script></body></html>';
 }
 function packZip(entries){
@@ -373,32 +496,42 @@ function wallpaperZip(payload,name,thumbnail){
 
 const el=id=>document.getElementById(id);
 const stage=el('stage'), view=el('view'), fieldCanvas=document.createElement('canvas'), fieldCtx=fieldCanvas.getContext('2d');
-const cfg={width:1,height:1,cx:.5,cy:.5,radius:1,strength:.55,period:6,mode:3,atmosphere:true,horizon:.52,reach:.17,arrows:[],cover:false,detail:false};
-let renderer,ready=false,sourceURI='',sourceImage,analysis,guide,bits,mw,mh,history=[],tool='',drag=null,dirty=false,clock=0,prev=0,paused=false,original=false,loadID=0,sourceTitle='',sampleCredit='',subjectCount=0;
+const cfg={width:1,height:1,cx:.5,cy:.5,radius:1,strength:.55,period:6,mode:6,pivot:null,hasPart:false,atmosphere:true,horizon:.52,reach:.17,arrows:[],cover:false,detail:false};
+let renderer,ready=false,sourceURI='',sourceImage,analysis,guide,bits,parts,mw,mh,history=[],tool='',drag=null,dirty=false,clock=0,prev=0,paused=false,original=false,loadID=0,sourceTitle='',sampleCredit='',subjectCount=0;
 function status(msg,error=false){el('status').textContent=msg;el('status').classList.toggle('error',error);}
 function setTool(name){
-  tool=name;for(const id of ['frame','add','erase','arrow'])el(id).setAttribute('aria-pressed',String(id===tool));
-  stage.classList.toggle('editing',!!tool);el('brushBox').hidden=!['add','erase'].includes(tool);
+  tool=name;for(const id of ['frame','add','erase','arrow','partAdd','partErase','hinge'])el(id).setAttribute('aria-pressed',String(id===tool));
+  stage.classList.toggle('editing',!!tool);el('brushBox').hidden=!['add','erase','partAdd','partErase'].includes(tool);
   refreshArrows();
   if(tool){el('overlay').checked=true;original=false;el('compare').setAttribute('aria-pressed','false');}
 }
 function setAvailability(yes){
-  for(const id of ['auto','frame','add','erase','overlay','compare','pause','zip','html','preview','arrow','video'])el(id).disabled=!yes;
+  for(const id of ['auto','frame','add','erase','overlay','compare','pause','zip','html','preview','arrow','video','partAdd','partErase','hinge'])el(id).disabled=!yes;
 }
 function field(){
   const result=buildField(bits,mw,mh,cfg.width,cfg.height);
+  cfg.hasPart=false;
+  let left=mw,right=0,top=mh;
+  for(let i=0;i<parts.length;i++)if(parts[i]){
+    result.rgba[4*i+2]=255;cfg.hasPart=true;
+    top=Math.min(top,Math.floor(i/mw));left=Math.min(left,i%mw);right=Math.max(right,i%mw);
+  }
+  cfg.autoPivot=cfg.hasPart?[(left+right+1)/(2*mw),(top+.5)/mh]:[result.cx,result.cy];
   const data=fieldCtx.createImageData(mw,mh);data.data.set(result.rgba);fieldCtx.putImageData(data,0,0);
   renderer.upload(1,fieldCanvas);subjectCount=result.count;Object.assign(cfg,{cx:result.cx,cy:result.cy,radius:result.radius});
   dirty=false;refreshArrows();
 }
 function record(){
-  history.push(bits.slice());if(history.length>12)history.shift();el('undo').disabled=false;
+  history.push({bits:bits.slice(),parts:parts.slice(),pivot:cfg.pivot});if(history.length>12)history.shift();el('undo').disabled=false;
 }
 function detect(rect){
   const low=selectSubject(analysis.data,analysis.width,analysis.height,rect);
   bits=refineSelection(low,analysis.data,analysis.width,analysis.height,guide.data,mw,mh);
   field();
-  if(!subjectCount)status('No distinct subject found. Use Add to paint the area you want to move.');
+  if(!subjectCount){
+    el('overlay').checked=cfg.mode<6;
+    status(cfg.mode>=6?'Camera loop ready. Use Frame or Paint detail to isolate a moving layer.':'No distinct subject found. Use Add to paint the area you want to move.');
+  }
   return subjectCount;
 }
 function samplePixels(image,longSide){
@@ -416,12 +549,12 @@ async function loadImage(uri,title,credit='',version=++loadID){
   renderer.upload(0,image);
   ready=false;analysis=measured;guide=fine;cfg.width=w;cfg.height=h;
   const s=Math.min(1,1024/Math.max(w,h));mw=Math.max(1,Math.round(w*s));mh=Math.max(1,Math.round(h*s));
-  fieldCanvas.width=mw;fieldCanvas.height=mh;bits=new Uint8Array(mw*mh);history=[];cfg.arrows=[];
+  fieldCanvas.width=mw;fieldCanvas.height=mh;bits=new Uint8Array(mw*mh);history=[];cfg.arrows=[];parts=new Uint8Array(mw*mh);cfg.pivot=null;cfg.hasPart=false;
   sourceImage=image;sourceURI=uri;sourceTitle=title;sampleCredit=credit;clock=0;original=false;
-  setTool('');drag=null;el('frameBox').hidden=true;el('compare').setAttribute('aria-pressed','false');el('overlay').checked=!credit;
+  setTool('');drag=null;el('frameBox').hidden=true;el('compare').setAttribute('aria-pressed','false');el('overlay').checked=false;
   el('undo').disabled=true;el('title').textContent=title;el('dimensions').textContent=w+' × '+h;el('credit').hidden=!credit;
   ready=true;setAvailability(true);
-  if(detect(credit?[.25,.17,.72,.845]:null))status(credit?'Dahlia is ready to preview. Open an image to make your own.':'Review the green selection. Use Frame around the centerpiece or refine it with Add and Erase.');
+  if(detect(credit?[.25,.17,.72,.845]:null))status(credit?'Dahlia is ready to preview. Open an image to make your own.':'Choose Preview wallpaper to watch. Use Show selection to check the cutout.');
 }
 async function openFile(file){
   if(!file)return;const version=++loadID;
@@ -452,13 +585,15 @@ function point(e){
   return {x:(e.clientX-r.left-(r.width-w)/2)/w,y:(e.clientY-r.top-(r.height-h)/2)/h,screenX:e.clientX-r.left,screenY:e.clientY-r.top};
 }
 function brush(a,b){
+  const layer=tool.startsWith('part')?parts:bits;
+  const value=tool==='add'||tool==='partAdd'?1:0;
   const diameter=Number(el('brush').value)*.01*Math.min(mw,mh), rad=Math.max(.6,diameter/2);
   const dx=(b.x-a.x)*mw,dy=(b.y-a.y)*mh,steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/Math.max(1,rad*.45)));
   for(let s=1;s<=steps;s++){
     const px=a.x*mw+dx*s/steps,py=a.y*mh+dy*s/steps;
     for(let y=Math.max(0,Math.floor(py-rad));y<=Math.min(mh-1,Math.ceil(py+rad));y++){
       const span=Math.sqrt(Math.max(0,rad*rad-(y+.5-py)**2));const l=Math.max(0,Math.ceil(px-.5-span)),r=Math.min(mw-1,Math.floor(px-.5+span));
-      if(l<=r)bits.fill(tool==='add'?1:0,y*mw+l,y*mw+r+1);
+      if(l<=r)layer.fill(value,y*mw+l,y*mw+r+1);
     }
   }
   dirty=true;
@@ -466,6 +601,10 @@ function brush(a,b){
 stage.addEventListener('pointerdown',e=>{
   if(!ready||!tool||drag||e.button!==0)return;
   const p=point(e);if(p.x<0||p.x>1||p.y<0||p.y>1)return;
+  if(tool==='hinge'){
+    record();cfg.pivot=[p.x,p.y];paintArrows();
+    status('Hinge placed. Open Preview wallpaper to see the rotation.');return;
+  }
   drag={id:e.pointerId,start:p,last:p};stage.setPointerCapture(e.pointerId);
   if(tool==='arrow'){paintArrows();return;}
   if(tool!=='frame'){record();brush(p,p);}
@@ -509,7 +648,7 @@ for(const id of ['frame','add','erase'])el(id).onclick=()=>{
   status(tool==='frame'?'Drag a rectangle around the subject you want to move.':tool==='add'?'Paint over the parts you want to animate.':tool==='erase'?'Paint over areas you want to keep still.':'Switch off Show selection to preview the motion.');
 };
 el('auto').onclick=()=>{record();setTool('');el('overlay').checked=true;original=false;el('compare').setAttribute('aria-pressed','false');if(detect(null))status('Review the automatic selection. Frame or brush to refine it.');};
-el('undo').onclick=()=>{if(history.length){bits=history.pop();field();el('overlay').checked=true;original=false;el('compare').setAttribute('aria-pressed','false');}el('undo').disabled=!history.length;};
+el('undo').onclick=()=>{if(history.length){const prevEdit=history.pop();bits=prevEdit.bits;parts=prevEdit.parts;cfg.pivot=prevEdit.pivot;field();el('overlay').checked=true;original=false;el('compare').setAttribute('aria-pressed','false');}el('undo').disabled=!history.length;};
 el('overlay').onchange=()=>{if(!el('overlay').checked)setTool('');original=false;el('compare').setAttribute('aria-pressed','false');};
 el('compare').onclick=()=>{setTool('');original=!original;el('compare').setAttribute('aria-pressed',original);};
 el('pause').onclick=()=>{paused=!paused;el('pause').textContent=paused?'Play':'Pause';el('pause').setAttribute('aria-pressed',paused);};
@@ -528,7 +667,7 @@ function download(blob,filename){
 async function save(kind){
   if(!ready)return;
   try{
-    if(dirty)field();if(!subjectCount&&!cfg.arrows.length&&cfg.mode!==5){status('Select a subject before exporting.',true);return;}
+    if(dirty)field();if(!hasMotion()){status('Select a subject before exporting.',true);return;}
     const title=sourceTitle,safe=title.replace(/[<>:"/\\|?*\u0000-\u001f]/g,'_').slice(0,100)||'Wallpaper';
     const payload={image:sourceURI,mask:fieldCanvas.toDataURL('image/png'),cfg:{...cfg},credit:sampleCredit};
     if(kind==='html'){download(new Blob([playerHTML(payload)],{type:'text/html'}),safe+'-live.html');status('Open the downloaded HTML to play your wallpaper.');}
@@ -568,9 +707,19 @@ dialog.addEventListener('close',()=>{
 });
 el('previewPlay').onclick=()=>{paused=!paused;previewControls();};
 el('scrub').oninput=()=>{clock=Number(el('scrub').value)/1000;paused=true;previewControls();};
+for(const id of ['partAdd','partErase','hinge'])el(id).onclick=()=>{
+  setTool(tool===id?'':id);
+  status(tool==='hinge'?'Click the point the detail hangs from, such as the top of an earring.':
+    tool==='partAdd'?'Paint one connected detail in orange. Place its hinge where it attaches.':
+    tool==='partErase'?'Brush away the orange selection.':'Choose Preview wallpaper to play the loop.');
+};
 el('style').onchange=()=>{
   cfg.mode=Number(el('style').value);
-  el('waterRow').hidden=cfg.mode!==5;el('airRow').hidden=cfg.mode<3;refreshArrows();
+  setTool('');el('overlay').checked=false;original=false;el('compare').setAttribute('aria-pressed','false');
+  el('partsBox').hidden=cfg.mode<6;el('arrowTools').hidden=cfg.mode>=6;
+  el('waterRow').hidden=cfg.mode!==5;el('airRow').hidden=cfg.mode<3||cfg.mode===6||cfg.mode===8;
+  el('airLabel').textContent=cfg.mode===7?'Ink accent on impact':'Atmospheric particles and light';
+  refreshArrows();
 };
 el('air').onchange=()=>{cfg.atmosphere=el('air').checked;};
 el('water').oninput=()=>{cfg.horizon=el('water').value/100;el('waterVal').value=el('water').value+'%';};
@@ -580,20 +729,30 @@ el('arrow').onclick=()=>{
   status(tool==='arrow'?'Drag from a strand of hair, cloth, or another detail toward its furthest position. Arrows replace the automatic subject motion.':'Choose Preview wallpaper to play the loop.');
 };
 el('removeArrow').onclick=()=>{cfg.arrows.pop();refreshArrows();};
+function hasMotion(){
+  return cfg.mode>=6 || !!(subjectCount||cfg.arrows.length||cfg.mode===5);
+}
 function refreshArrows(){
   el('removeArrow').disabled=!cfg.arrows.length;
-  el('reachRow').hidden=tool!=='arrow'&&!cfg.arrows.length;
-  el('preview').disabled=el('zip').disabled=el('html').disabled=el('video').disabled=!ready||(!subjectCount&&!cfg.arrows.length&&cfg.mode!==5);
+  el('reachRow').hidden=cfg.mode>=6||(tool!=='arrow'&&!cfg.arrows.length);
+  el('preview').disabled=el('zip').disabled=el('html').disabled=el('video').disabled=!ready||(!hasMotion());
   if(recording)el('video').disabled=true;
   paintArrows();
 }
 function paintArrows(){
-  const layer=el('guides');layer.hidden=tool!=='arrow';
+  const layer=el('guides');layer.hidden=!['arrow','hinge','partAdd','partErase'].includes(tool);
   if(layer.hidden||!ready||dialog.open)return;
   const w=stage.clientWidth,h=stage.clientHeight,dpr=window.devicePixelRatio||1;
   layer.width=Math.round(w*dpr);layer.height=Math.round(h*dpr);
   const ctx=layer.getContext('2d');ctx.scale(dpr,dpr);
   const scale=Math.min(w/cfg.width,h/cfg.height),iw=cfg.width*scale,ih=cfg.height*scale;
+  if(tool!=='arrow'){
+    const [px,py]=cfg.pivot||cfg.autoPivot||[cfg.cx,cfg.cy];
+    const x=(w-iw)/2+px*iw,y=(h-ih)/2+py*ih;
+    ctx.strokeStyle='#fff';ctx.lineWidth=2;ctx.shadowColor='#252421';ctx.shadowBlur=4;
+    ctx.beginPath();ctx.arc(x,y,7,0,2*Math.PI);ctx.moveTo(x-11,y);ctx.lineTo(x+11,y);
+    ctx.moveTo(x,y-11);ctx.lineTo(x,y+11);ctx.stroke();return;
+  }
   const list=cfg.arrows.slice();
   if(drag?.start&&drag?.last)list.push([drag.start.x,drag.start.y,drag.last.x-drag.start.x,drag.last.y-drag.start.y]);
   for(const [x,y,dx,dy] of list){
@@ -608,7 +767,7 @@ async function recordVideo(){
   if(recording||!ready)return;
   if(!view.captureStream||!window.MediaRecorder){status('Video recording requires a browser with MediaRecorder. The HTML and Lively exports are available.',true);return;}
   if(dirty)field();
-  if(!subjectCount&&!cfg.arrows.length&&cfg.mode!==5){status('Select a subject or draw a motion arrow first.',true);return;}
+  if(!hasMotion()){status('Select a subject or draw a motion arrow first.',true);return;}
   const types=['video/mp4;codecs=avc1.42001f','video/mp4','video/webm;codecs=vp9','video/webm;codecs=vp8','video/webm'];
   const mimeType=types.find(type=>MediaRecorder.isTypeSupported(type));
   if(!mimeType){status('This browser has no compatible video encoder.',true);return;}
