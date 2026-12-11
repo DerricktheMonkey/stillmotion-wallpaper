@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Ukiyo — 4K Live Anime Wallpapers</title>
-<meta name="description" content="Turn any still image into a seamless 4K live anime wallpaper: GPU upscaling, AI depth parallax, wind, water, clouds, petals, rain and light. Runs entirely in your browser.">
+<meta name="description" content="Bring the characters in your anime wallpapers to life: breathing, head tilt, body sway and flowing hair, upscaled to 4K as a seamless loop. Runs entirely in your browser.">
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%23ff6fb5'/><stop offset='1' stop-color='%238b7bff'/></linearGradient></defs><rect width='64' height='64' rx='16' fill='url(%23g)'/><text x='32' y='44' font-size='34' text-anchor='middle' fill='white' font-family='sans-serif'>浮</text></svg>">
 <style>
 :root{
@@ -114,9 +114,9 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   </header>
 
   <section class="hero">
-    <h1>Turn any still into a <span class="grad">4K live anime wallpaper.</span></h1>
+    <h1>Make the character in your wallpaper <span class="grad">come alive in 4K.</span></h1>
     <div>
-      <p>Drop in an illustration, screenshot or photo. Ukiyo upscales it to 4K, reads its depth with an AI model that runs on your device, and adds parallax, wind, water, drifting clouds, petals, rain and light rays. It exports a seamless loop. Your image never leaves your browser.</p>
+      <p>Drop in an anime wallpaper. Ukiyo finds the character with an AI depth model that runs on your device, then animates what's already there, the way editors puppet-warp characters. The character breathes, tilts their head, sways, and their hair and clothes flow, while the background drifts gently in 3D. Nothing is added on top. It's upscaled to 4K and exported as a seamless loop, and your image never leaves your browser.</p>
       <div class="cta">
         <label class="btn primary">⬆ Upload a wallpaper<input id="file" type="file" accept="image/*" hidden></label>
         <button class="btn" id="demo-btn">Load demo scene</button>
@@ -140,6 +140,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
         <div class="row">
           <span class="pill"><span class="dot ok" id="res-dot"></span><span id="res-info">—</span></span>
           <span class="pill"><span class="dot" id="depth-dot"></span><span id="depth-info">Depth: —</span></span>
+          <span class="pill"><span class="dot" id="char-dot"></span><span id="char-info">Character: —</span></span>
           <span class="pill" id="fps">— fps</span>
         </div>
         <div class="row">
@@ -151,21 +152,23 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
       </div>
 
       <div class="toolbar">
-        <span class="lbl">Paint motion</span>
+        <span class="lbl">Fix areas</span>
         <div class="seg" id="tool-seg">
           <button data-t="view" class="on">👁 View</button>
-          <button data-t="sway">🍃 Wind</button>
+          <button data-t="subj">🧍 Character</button>
+          <button data-t="sway">💇 Hair &amp; clothes</button>
           <button data-t="water">🌊 Water</button>
           <button data-t="sky">☁ Sky</button>
-          <button data-t="light">☀ Light source</button>
+          <button data-t="pins">📍 Pins</button>
         </div>
         <div class="seg" id="mode-seg"><button data-m="0" class="on">Paint</button><button data-m="1">Erase</button></div>
         <div class="row" style="min-width:160px;flex:1"><span class="hint">Brush</span><input type="range" id="brush-size" min="0.01" max="0.2" step="0.005" value="0.05" style="flex:1"></div>
         <label class="row hint" style="cursor:pointer"><input type="checkbox" id="show-mask"> Show areas</label>
         <button class="btn small" id="clear-layer">Clear layer</button>
+        <button class="btn small" id="auto-char">Auto character</button>
         <button class="btn small" id="auto-sky">Auto sky</button>
       </div>
-      <p class="hint" style="margin:8px 2px 0">Paint the parts that should move. <b>Wind</b> is for hair, leaves and grass, <b>Water</b> for lakes and rivers, and <b>Sky</b> for drifting clouds. Click with <b>Light source</b> to set where the light rays start. The sky is detected automatically from depth.</p>
+      <p class="hint" style="margin:8px 2px 0">The character is detected automatically (orange). The white pin is where the body sways from (feet or bottom), and the yellow pin is the neck the head tilts around. Use <b>Pins</b> to drag them if they're off. If detection misses something, choose <b>Character</b> and paint or erase, or adjust <b>Character detection</b>. <b>Hair &amp; clothes</b> marks what flows (green). <b>Water</b> and <b>Sky</b> are optional background motion.</p>
 
       <div class="presets" id="presets"></div>
     </div>
@@ -189,7 +192,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
           <button class="btn" id="exp-pack">🖥 Live wallpaper pack (.zip)</button>
           <button class="btn" id="exp-html">⚡ Standalone live HTML</button>
           <button class="btn" id="exp-png">🖼 4K still (PNG)</button>
-          <p class="hint">The <b>MP4</b> works in Wallpaper Engine, Lively, and as a phone live wallpaper. The <b>pack</b> and the <b>HTML</b> render live at your screen's native resolution, so they stay sharp at 4K and 5K and use less disk space.</p>
+          <p class="hint">The <b>MP4</b> works in Wallpaper Engine, Lively, and as a phone live wallpaper. The <b>pack</b> and the <b>HTML</b> render live at your screen's native resolution, so they stay sharp at 4K and 5K.</p>
         </div>
       </details>
     </aside>
@@ -200,10 +203,10 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   <h2>How it works</h2>
   <p>Everything runs on your GPU in the browser with WebGL 2, WebCodecs and an on-device depth model. Nothing is uploaded and you don't need an account.</p>
   <div class="cards">
-    <div class="card"><div class="ico">🔍</div><h3>4K upscale</h3><p>Upscaling happens in 2× steps with a Catmull-Rom bicubic filter, plus contrast-adaptive sharpening after each step. This keeps anime line art crisp without halos. Adjust it with <b>4K detail</b>.</p></div>
-    <div class="card"><div class="ico">🧠</div><h3>AI depth</h3><p>Depth Anything V2 runs locally, on WebGPU when your browser supports it. It produces a depth map that drives real 2.5D parallax. Foreground and background then move separately as the camera orbits, drifts or dollies.</p></div>
-    <div class="card"><div class="ico">🌸</div><h3>Anime motion</h3><p>Wind sway, water ripples with glints, flowing clouds, sakura, snow, rain, fireflies, light rays, bloom and an anime color grade. Each effect is procedural and can be adjusted.</p></div>
-    <div class="card"><div class="ico">♾</div><h3>Perfect loops</h3><p>Every motion is built from whole cycles of the loop length. The last frame flows straight into the first, so the wallpaper never visibly jumps or restarts.</p></div>
+    <div class="card"><div class="ico">🧠</div><h3>Finds the character</h3><p>Depth Anything V2 runs locally (on WebGPU if available) and splits the image into near and far. The nearest layer is the character. Ukiyo then works out where the feet and neck are, and traces the silhouette's edge for hair and clothes.</p></div>
+    <div class="card"><div class="ico">🫧</div><h3>Puppet-warp motion</h3><p>The original pixels are warped smoothly, the way editors pin and puppet a character. The chest rises with each breath, the head tilts and nods around the neck, the body sways from the feet, and hair and clothes ripple. Nothing new is drawn.</p></div>
+    <div class="card"><div class="ico">🔍</div><h3>4K upscale</h3><p>Upscaling happens in 2× steps with a Catmull-Rom bicubic filter, plus contrast-adaptive sharpening after each step. This keeps line art crisp at 3840×2160 and above.</p></div>
+    <div class="card"><div class="ico">♾</div><h3>Perfect loops</h3><p>Every motion is built from whole cycles of the loop length. The last frame flows straight into the first, so it never visibly jumps.</p></div>
   </div>
 </div></section>
 
@@ -217,7 +220,7 @@ footer{padding:30px 0 50px;color:var(--mut);font-size:13px;border-top:1px solid 
   </div>
 </div></section>
 
-<footer><div class="wrap">Ukiyo — free and open source. Your images never leave your device. The depth model is <a href="https://huggingface.co/onnx-community/depth-anything-v2-small">Depth Anything V2 Small</a> (Apache-2.0), run with transformers.js.</div></footer>
+<footer><div class="wrap">Ukiyo — free and open source. Your images never leave your device. Character detection uses <a href="https://huggingface.co/onnx-community/depth-anything-v2-small">Depth Anything V2 Small</a> (Apache-2.0), run with transformers.js.</div></footer>
 <div class="toast" id="toast"></div>
 
 <!-- ======================= ENGINE (also embedded in exported wallpapers) ======================= -->
@@ -254,83 +257,63 @@ var FS_CAS = HEAD + [
 '}'].join('\n');
 
 var FS_MAIN = HEAD + [
-'uniform sampler2D uBase,uDepth,uSway,uWater,uSky;',
-'uniform vec2 uRes,uLight;uniform float uImgAspect,uP,uTime,uLoop;',
-'uniform int uCam,uPart;',
-'uniform float uPar,uFocus,uSwayA,uWaterA,uSkyA,uSkyDir,uDens,uPSize,uPSpeed,uRays,uBloom,uGrade,uGrain,uVig,uShowMask;',
+'uniform sampler2D uBase,uDepth,uSway,uWater,uSky,uSubj;',
+'uniform vec2 uRes,uPivot,uNeck;uniform float uImgAspect,uP,uLoop;',
+'uniform int uCam;',
+'uniform float uPar,uFocus,uCamAmt,uPop,uBreath,uBody,uHead,uSwayA,uWaterA,uSkyA,uSkyDir,uShowMask;',
 'const float TAU=6.28318530718;',
 'float h12(vec2 p){vec3 p3=fract(vec3(p.xyx)*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}',
-'vec2 h22(vec2 p){vec3 p3=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));p3+=dot(p3,p3.yzx+33.33);return fract((p3.xx+p3.yz)*p3.zy);}',
 'float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h12(i),h12(i+vec2(1,0)),f.x),mix(h12(i+vec2(0,1)),h12(i+1.),f.x),f.y);}',
-'vec2 cover(vec2 sv){float ca=uRes.x/uRes.y;vec2 sp=ca>uImgAspect?vec2(1.,uImgAspect/ca):vec2(ca/uImgAspect,1.);float z=1.+.06*uPar;return (sv-.5)*sp/z+.5;}',
-'vec3 cam(){float a=TAU*uP;',
-' if(uCam==1)return vec3(sin(a),.55*cos(a),0.);',
-' if(uCam==2)return vec3(sin(a),.25*sin(2.*a),0.);',
-' if(uCam==3)return vec3(.25*sin(a),.1*sin(2.*a),.5-.5*cos(a));',
-' return vec3(0.);}',
-'vec2 parallax(vec2 uv,out float d){vec3 c=cam();vec2 q=uv;d=texture(uDepth,uv).r;',
-' for(int i=0;i<5;i++){d=texture(uDepth,q).r;float k=(d-uFocus)*uPar;q=uv-(c.xy*.022*k+(uv-.5)*c.z*.06*k);}',
+'mat2 rot(float a){return mat2(cos(a),-sin(a),sin(a),cos(a));}',
+'vec2 cover(vec2 sv){float ca=uRes.x/uRes.y;vec2 sp=ca>uImgAspect?vec2(1.,uImgAspect/ca):vec2(ca/uImgAspect,1.);',
+' float z=1.+.07*uPar*uCamAmt;return (sv-.5)*sp/z+.5;}',
+/* gentle background drift (x,y sideways, z push-in) */
+'vec3 cam(float a){vec3 c=vec3(0.);',
+' if(uCam==1)c=vec3(sin(a),.55*cos(a),0.);',
+' else if(uCam==2)c=vec3(sin(a),.25*sin(2.*a),0.);',
+' else if(uCam==3)c=vec3(.15*sin(a),.06*sin(2.*a),.5-.5*cos(a));',
+' return c*uCamAmt;}',
+'vec2 parallax(vec2 uv,vec3 c){vec2 q=uv;',
+' for(int i=0;i<5;i++){float d=texture(uDepth,q).r;float k=(d-uFocus)*uPar;q=uv-(c.xy*.024*k+(uv-.5)*c.z*.07*k);}',
 ' return q;}',
-'vec3 rays(vec2 uv0,float a){vec2 dv=uLight-uv0;float j=h12(gl_FragCoord.xy);float acc=0.;',
-' for(int i=0;i<20;i++){float t=(float(i)+j)/20.;vec2 s=uv0+dv*t;vec3 c=textureLod(uBase,s,3.).rgb;',
-'  float l=dot(c,vec3(.299,.587,.114));float far=1.-texture(uDepth,s).r;acc+=smoothstep(.55,.95,l)*smoothstep(.35,.85,far);}',
-' acc/=20.;vec2 dd=dv*vec2(uImgAspect,1.);float ang=atan(dd.y,dd.x);',
-' float fl=.6+.4*sin(ang*11.+a)*sin(ang*7.-2.*a+1.3);float fall=exp(-length(dd)*1.6);',
-' return vec3(1.,.86,.66)*acc*fl*(.45+fall);}',
-'vec4 particles(vec2 sv){vec4 acc=vec4(0.);if(uPart==0)return acc;float asp=uRes.x/uRes.y;',
-' for(int L=0;L<3;L++){float fl=float(L),lf=fl/2.;',
-'  float bc=uPart==3?18.:uPart==4?7.:9.;',
-'  float cy=max(2.,floor(bc*mix(1.4,.7,lf)/uPSize));float cx=max(2.,floor(cy*asp+.5));',
-'  float bm=uPart==3?7.:uPart==5?-1.:uPart==4?0.:1.;',
-'  float m=bm==0.?0.:sign(bm)*max(1.,floor(abs(bm)*uPSpeed*mix(.7,1.3,lf)*uLoop/10.+.5));',
-'  vec2 gp=sv*vec2(cx,cy);gp.y-=uP*m*cy;',
-'  if(uPart==1)gp.x-=uP*cx*floor(uPSpeed*.6*uLoop/10.+.5);',
-'  if(uPart==3)gp.x+=gp.y*.12;',
-'  vec2 cell=floor(gp);vec2 id=vec2(mod(cell.x,cx),mod(cell.y,cy))+fl*31.7;vec2 f=fract(gp)-.5;',
-'  if(h12(id+.37)>uDens)continue;',
-'  vec2 r=h22(id);float k1=1.+floor(r.x*2.);vec2 c=(r-.5)*.4;',
-'  c.x+=.15*sin(TAU*(uP*k1+r.y));',
-'  if(uPart==4)c+=.16*vec2(sin(TAU*(uP*k1+r.x)),cos(TAU*(uP*(3.-k1)+r.y)));',
-'  if(uPart==3)c=vec2((r.x-.5)*.8,0.);',
-'  vec2 q=f-c;float sz=(.07+.06*r.y)*mix(.6,1.,lf);float soft=mix(.12,.55,lf*lf);',
-'  vec3 pc=vec3(0.);float a=0.;bool add=false;',
-'  if(uPart==1){float ang=TAU*(uP*k1+r.x);q=mat2(cos(ang),-sin(ang),sin(ang),cos(ang))*q;',
-'   q.x/=max(.3,abs(cos(TAU*(uP*k1+r.y))));float e=length(q/vec2(sz*.55,sz));',
-'   a=smoothstep(1.,1.-soft-.12,e)*smoothstep(sz*.1,sz*.3,length(q-vec2(0.,sz*.95)))*.93;',
-'   pc=mix(vec3(1.,.94,.97),vec3(1.,.6,.77),clamp(e,0.,1.));}',
-'  else if(uPart==2){float e=length(q)/(sz*.5);a=smoothstep(1.,mix(.45,0.,soft*1.6),e)*.9;pc=vec3(.95,.97,1.);}',
-'  else if(uPart==3){float px=cy/uRes.y;a=smoothstep(px*(1.4+lf*1.5),0.,abs(q.x))*smoothstep(.45,.05,abs(q.y))*mix(.25,.5,lf);pc=vec3(.8,.87,1.);}',
-'  else if(uPart==4){float e=length(q)/sz;float pu=.3+.7*pow(.5+.5*sin(TAU*(uP*k1*2.+r.x)),2.);',
-'   pc=vec3(1.,.93,.45)*(exp(-e*e*1.5)*.7+smoothstep(.35,0.,e))*pu;add=true;}',
-'  else{float e=length(q)/(sz*.9);float k=(smoothstep(1.,.75,e)*.22+smoothstep(1.,.88,e)*smoothstep(.7,.88,e)*.25)*(.55+.45*sin(TAU*(uP+r.x)));',
-'   pc=vec3(1.,.86,.62)*k;add=true;}',
-'  if(add)acc.rgb+=pc;else{acc.rgb=acc.rgb*(1.-a)+pc*a;acc.a=acc.a+a*(1.-acc.a);}',
-' }return acc;}',
+'vec2 warpAround(vec2 uv,vec2 pv,float ang,vec2 scl){vec2 q=(uv-pv)*vec2(uImgAspect,1.);q=rot(ang)*q;q/=scl;return pv+q/vec2(uImgAspect,1.);}',
 'void main(){',
 ' vec2 sv=vec2(gl_FragCoord.x/uRes.x,1.-gl_FragCoord.y/uRes.y);',
-' vec2 uv0=cover(sv);float d;vec2 uv=parallax(uv0,d);float a=TAU*uP;',
+' float a=TAU*uP;vec3 c=cam(a);',
+' vec2 uv=parallax(cover(sv),c);',
+/* ---- character puppet warp (smooth, no holes): body sway + breathing around the feet/bottom,
+        then head tilt & nod around the neck ---- */
+' float fg=texture(uSubj,uv).a;',
+' if(fg>.002){',
+'  float bc=max(1.,floor(uLoop/3.6+.5)),sk=max(1.,floor(bc/2.+.5)),hb=max(1.,floor(uLoop/4.5+.5));',
+'  float br=uBreath*.016*(.5-.5*cos(a*bc));',
+'  float an=uBody*(.016*sin(a*sk)+.005*sin(a*sk*3.+1.));',
+'  float chest=smoothstep(uPivot.y+.02,uNeck.y+.05,uv.y);',            /* breathing lifts the upper body */
+'  vec2 b=warpAround(uv,uPivot,an,vec2(1.+br*.35*chest,1.+br*mix(.4,1.,chest)));',
+'  b=mix(b,warpAround(b,uPivot,0.,vec2(1.+uPop*.05*c.z)),1.);',
+'  uv=mix(uv,b,fg);',
+'  float hw=smoothstep(uNeck.y+.035,uNeck.y-.035,uv.y)*fg;',
+'  if(hw>.002){float ha=uHead*(.03*sin(a*hb+.7)+.008*sin(a*hb*2.+2.));',
+'   vec2 h=warpAround(uv,uNeck,ha,vec2(1.));h.y+=uHead*.0035*(.5-.5*cos(a*hb*2.));',
+'   uv=mix(uv,h,hw);}',
+' }',
+/* ---- hair & cloth: travelling wave, stronger further from the head ---- */
 ' float sw=texture(uSway,uv).a;',
-' if(sw>.002){float n=vn(uv*6.);vec2 ds=vec2(sin(a*2.+uv.y*22.+n*6.)+.5*sin(a*3.+uv.x*31.+n*4.),.5*sin(a*2.+uv.x*17.+n*5.));uv+=ds*sw*uSwayA*.0035;}',
-' float wa=texture(uWater,uv).a;float spark=0.;',
+' if(sw>.002){float n=vn(uv*5.);float hc=max(1.,floor(uLoop/2.2+.5));',
+'  float reach=.6+.8*clamp((uv.y-uNeck.y)*3.,0.,1.);',
+'  vec2 ds=vec2(sin(a*hc-uv.y*26.+n*5.)+.45*sin(a*hc*2.-uv.y*45.+n*3.),.3*sin(a*hc+uv.x*21.+n*4.));',
+'  uv+=ds*sw*uSwayA*.005*reach;}',
+' float wa=texture(uWater,uv).a;',
 ' if(wa>.002){float w1=sin(uv.y*260.+a*4.+sin(uv.x*40.+a*2.)*1.5);float w2=sin(uv.y*140.-a*3.+uv.x*25.);',
-'  uv.x+=(w1*.6+w2*.4)*wa*uWaterA*.0022;uv.y+=w2*wa*uWaterA*.0008;spark=pow(max(0.,w1*w2),14.)*wa*uWaterA;}',
+'  uv.x+=(w1*.6+w2*.4)*wa*uWaterA*.0022;uv.y+=w2*wa*uWaterA*.0008;}',
 ' vec3 col=texture(uBase,uv).rgb;',
-' float sk=texture(uSky,uv).a;',
-' if(sk>.002&&uSkyA>0.){vec2 dir=vec2(cos(uSkyDir),sin(uSkyDir));float p1=fract(uP*2.),p2=fract(uP*2.+.5);',
+' float skm=texture(uSky,uv).a;',
+' if(skm>.002&&uSkyA>0.){vec2 dir=vec2(cos(uSkyDir),sin(uSkyDir));float p1=fract(uP*2.),p2=fract(uP*2.+.5);',
 '  vec2 wp=(vec2(vn(uv*3.+3.),vn(uv*3.+9.))-.5)*.7+dir;float amt=.06*uSkyA;',
 '  vec3 c1=texture(uBase,uv-wp*amt*(p1-.5)).rgb,c2=texture(uBase,uv-wp*amt*(p2-.5)).rgb;',
-'  col=mix(col,mix(c1,c2,abs(2.*p1-1.)),sk);}',
-' float lum=dot(col,vec3(.299,.587,.114));',
-' col+=spark*vec3(1.,.96,.88)*(.4+lum);',
-' if(uBloom>0.){vec3 bl=(textureLod(uBase,uv,4.).rgb+textureLod(uBase,uv,6.).rgb)*.5;bl=max(bl-.62,0.)*1.5;col+=bl*uBloom*(.85+.15*sin(a));}',
-' if(uRays>0.)col+=rays(uv0,a)*uRays*1.4;',
-' vec4 pr=particles(sv);col=col*(1.-pr.a)+pr.rgb;',
-' if(uGrade>0.){float l=dot(col,vec3(.299,.587,.114));vec3 g=mix(vec3(l),col,1.+.4*uGrade);',
-'  g=mix(g,clamp(g,0.,1.)*clamp(g,0.,1.)*(3.-2.*clamp(g,0.,1.)),.35*uGrade);',
-'  g*=mix(vec3(1.),mix(vec3(.93,.96,1.07),vec3(1.06,1.,.93),smoothstep(.15,.85,l)),uGrade);col=g;}',
-' vec2 vq=(sv-.5)*vec2(1.1,1.);col*=1.-uVig*.6*clamp(pow(length(vq)*1.35,2.6),0.,1.);',
-' col+=(h12(gl_FragCoord.xy+fract(uTime*7.31)*917.)-.5)*uGrain*.09;',
-' if(uShowMask>0.){vec3 tint=vec3(.3,1.,.45)*sw+vec3(.2,.65,1.)*wa+vec3(.85,.45,1.)*sk;float m=clamp(sw+wa+sk,0.,1.);col=mix(col,col*.35+tint*.75,m*.75);}',
+'  col=mix(col,mix(c1,c2,abs(2.*p1-1.)),skm);}',
+' if(uShowMask>0.){vec3 tint=vec3(1.,.55,.2)*fg+vec3(.3,1.,.45)*sw+vec3(.2,.65,1.)*wa+vec3(.85,.45,1.)*skm;float m=clamp(fg+sw+wa+skm,0.,1.);col=mix(col,col*.35+tint*.75,m*.7);',
+'  for(int i=0;i<2;i++){vec2 pt=i==0?uPivot:uNeck;vec2 pd=(uv-pt)*vec2(uImgAspect,1.)*uRes.y;if(length(pd)<7.)col=i==0?vec3(1.):vec3(1.,.9,.2);}}',
 ' col+=(h12(gl_FragCoord.xy*1.37+3.1)-.5)/255.;',
 ' o=vec4(clamp(col,0.,1.),1.);',
 '}'].join('\n');
@@ -348,12 +331,13 @@ function Engine(canvas) {
   this.fb = gl.createFramebuffer();
   var blank = new Uint8Array([0,0,0,0]), mid = new Uint8Array([128,128,128,255]);
   this.tSrc = null; this.tBase = this._tex1(new Uint8Array([20,16,30,255]));
-  this.tDepth = this._tex1(mid); this.tSway = this._tex1(blank); this.tWater = this._tex1(blank); this.tSky = this._tex1(blank);
+  this.tDepth = this._tex1(mid); this.tSway = this._tex1(blank); this.tWater = this._tex1(blank); this.tSky = this._tex1(blank); this.tSubj = this._tex1(blank);
   this.maxTex = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 8192);
   this.baseW = 1; this.baseH = 1; this.srcW = 1; this.srcH = 1;
 }
-Engine.defaults = {camera:1, parallax:.6, focus:.45, loop:10, sway:.5, water:.5, sky:.5, skyDir:0,
-  particles:1, density:.5, psize:1, pspeed:1, rays:.35, bloom:.35, grade:.4, grain:.12, vignette:.35, detail:.5, lightX:.7, lightY:.42};
+Engine.defaults = {loop:8, breath:.6, body:.4, head:.5, sway:.6, pop:.3, cut:.6,
+  camera:2, camAmt:.5, parallax:.5, focus:.5, water:.5, sky:.4, skyDir:0, detail:.5,
+  pivotX:.5, pivotY:1, neckX:.5, neckY:.35};
 var P = Engine.prototype;
 P._prog = function (fs) {
   var gl = this.gl, p = gl.createProgram();
@@ -424,28 +408,29 @@ P.upscale = function () {
   gl.generateMipmap(gl.TEXTURE_2D);
 };
 P.setDepth = function (c) { this._upload(this.tDepth, c); };
-P.setMask = function (name, c) { this._upload(name === 'sway' ? this.tSway : name === 'water' ? this.tWater : this.tSky, c); };
-P.setMasks = function (sw, wa, sk) { this.setMask('sway', sw); this.setMask('water', wa); this.setMask('sky', sk); };
+P.setMask = function (name, c) { this._upload({sway: this.tSway, water: this.tWater, sky: this.tSky, subj: this.tSubj}[name], c); };
+P.setMasks = function (sw, wa, sk, sj) { this.setMask('sway', sw); this.setMask('water', wa); this.setMask('sky', sk); if (sj) this.setMask('subj', sj); };
 P.setSettings = function (o) { var d = o.detail !== undefined && o.detail !== this.s.detail; Object.assign(this.s, o); if (d && this.tSrc) this.upscale(); };
 P.screenToImage = function (sx, sy) {
   var ca = this.canvas.width / this.canvas.height, ia = this.imgAspect;
-  var sp = ca > ia ? [1, ia / ca] : [ca / ia, 1], z = 1 + .06 * (this.freeze ? 0 : this.s.parallax);
+  var sp = ca > ia ? [1, ia / ca] : [ca / ia, 1], z = 1 + .07 * (this.freeze ? 0 : this.s.parallax * this.s.camAmt);
   return [(sx - .5) * sp[0] / z + .5, (sy - .5) * sp[1] / z + .5];
 };
 P.render = function (t) {
   var gl = this.gl, s = this.s, pr = this.pMain, W = this.canvas.width, H = this.canvas.height, self = this;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, W, H); gl.useProgram(pr.p);
-  [['uBase', this.tBase], ['uDepth', this.tDepth], ['uSway', this.tSway], ['uWater', this.tWater], ['uSky', this.tSky]].forEach(function (x, i) {
+  [['uBase', this.tBase], ['uDepth', this.tDepth], ['uSway', this.tSway], ['uWater', this.tWater], ['uSky', this.tSky], ['uSubj', this.tSubj]].forEach(function (x, i) {
     gl.activeTexture(gl.TEXTURE0 + i); gl.bindTexture(gl.TEXTURE_2D, x[1]); gl.uniform1i(self._u(pr, x[0]), i);
   });
-  var loop = Math.max(1, s.loop), ph = this.freeze ? 0 : (((t / loop) % 1) + 1) % 1;
+  var loop = Math.max(1, s.loop), ph = this.freeze ? 0 : (((t / loop) % 1) + 1) % 1, fz = this.freeze ? 0 : 1;
   var f = function (n, v) { gl.uniform1f(self._u(pr, n), v); };
-  gl.uniform2f(this._u(pr, 'uRes'), W, H); gl.uniform2f(this._u(pr, 'uLight'), s.lightX, s.lightY);
-  gl.uniform1i(this._u(pr, 'uCam'), this.freeze ? 0 : +s.camera); gl.uniform1i(this._u(pr, 'uPart'), this.freeze ? 0 : +s.particles);
-  f('uImgAspect', this.imgAspect); f('uP', ph); f('uTime', t); f('uLoop', loop);
-  f('uPar', this.freeze ? 0 : s.parallax); f('uFocus', s.focus); f('uSwayA', s.sway); f('uWaterA', s.water); f('uSkyA', s.sky);
-  f('uSkyDir', s.skyDir * Math.PI / 180); f('uDens', s.density); f('uPSize', Math.max(.3, s.psize)); f('uPSpeed', s.pspeed);
-  f('uRays', s.rays); f('uBloom', s.bloom); f('uGrade', s.grade); f('uGrain', s.grain); f('uVig', s.vignette); f('uShowMask', this.showMask ? 1 : 0);
+  gl.uniform2f(this._u(pr, 'uRes'), W, H); gl.uniform2f(this._u(pr, 'uPivot'), s.pivotX, s.pivotY); gl.uniform2f(this._u(pr, 'uNeck'), s.neckX, s.neckY);
+  gl.uniform1i(this._u(pr, 'uCam'), fz ? +s.camera : 0);
+  f('uImgAspect', this.imgAspect); f('uP', ph); f('uLoop', loop);
+  f('uPar', fz * s.parallax); f('uFocus', s.focus); f('uCamAmt', s.camAmt); f('uPop', s.pop);
+  f('uBreath', fz * s.breath); f('uBody', fz * s.body); f('uHead', fz * s.head);
+  f('uSwayA', fz * s.sway); f('uWaterA', fz * s.water); f('uSkyA', fz * s.sky); f('uSkyDir', s.skyDir * Math.PI / 180);
+  f('uShowMask', this.showMask ? 1 : 0);
   gl.drawArrays(gl.TRIANGLES, 0, 3);
 };
 G.UkiyoEngine = Engine;
@@ -467,33 +452,30 @@ const S = eng.s;
 
 /* ---------- controls ---------- */
 const CONTROLS = [
-  {title: 'Motion', open: true, items: [
-    {k: 'camera', label: 'Camera move', opts: [['Still', 0], ['Orbit', 1], ['Drift', 2], ['Dolly zoom', 3]]},
-    {k: 'parallax', label: '3D depth', min: 0, max: 1.5, step: .01},
-    {k: 'focus', label: 'Focus plane', min: 0, max: 1, step: .01},
-    {k: 'loop', label: 'Loop length', min: 4, max: 24, step: 1, unit: 's'},
-    {k: 'sway', label: 'Wind sway', min: 0, max: 1.5, step: .01},
+  {title: 'Character', open: true, items: [
+    {k: 'breath', label: 'Breathing', min: 0, max: 1.5, step: .01},
+    {k: 'head', label: 'Head tilt & nod', min: 0, max: 1.5, step: .01},
+    {k: 'body', label: 'Body sway', min: 0, max: 1.5, step: .01},
+    {k: 'sway', label: 'Hair & clothes flow', min: 0, max: 1.5, step: .01},
+    {k: 'cut', label: 'Character detection', min: .2, max: .95, step: .01},
+  ]},
+  {title: 'Background', open: true, items: [
+    {k: 'camera', label: '3D drift', opts: [['Off', 0], ['Side to side', 2], ['Orbit', 1], ['Slow push-in', 3]]},
+    {k: 'camAmt', label: 'Drift amount', min: 0, max: 1.5, step: .01},
+    {k: 'parallax', label: 'Depth strength', min: 0, max: 1.5, step: .01},
+    {k: 'pop', label: 'Character pop-out', min: 0, max: 1.5, step: .01},
     {k: 'water', label: 'Water ripple', min: 0, max: 1.5, step: .01},
     {k: 'sky', label: 'Cloud flow', min: 0, max: 1.5, step: .01},
-    {k: 'skyDir', label: 'Flow direction', min: 0, max: 355, step: 5, unit: '°'},
+    {k: 'skyDir', label: 'Cloud direction', min: 0, max: 355, step: 5, unit: '°'},
   ]},
-  {title: 'Atmosphere', open: true, items: [
-    {k: 'particles', label: 'Particles', opts: [['None', 0], ['Sakura petals', 1], ['Snow', 2], ['Rain', 3], ['Fireflies', 4], ['Golden dust', 5]]},
-    {k: 'density', label: 'Density', min: 0, max: 1, step: .01},
-    {k: 'psize', label: 'Size', min: .4, max: 2.2, step: .01},
-    {k: 'pspeed', label: 'Speed', min: .3, max: 3, step: .05},
-    {k: 'rays', label: 'Light rays', min: 0, max: 1.5, step: .01},
-    {k: 'bloom', label: 'Bloom glow', min: 0, max: 1.5, step: .01},
-  ]},
-  {title: 'Look & quality', open: false, items: [
-    {k: 'grade', label: 'Anime color grade', min: 0, max: 1, step: .01},
-    {k: 'grain', label: 'Film grain', min: 0, max: 1, step: .01},
-    {k: 'vignette', label: 'Vignette', min: 0, max: 1, step: .01},
+  {title: 'Loop & quality', open: false, items: [
+    {k: 'loop', label: 'Loop length', min: 4, max: 24, step: 1, unit: 's'},
     {k: 'detail', label: '4K detail (sharpening)', min: 0, max: 1, step: .01},
   ]},
 ];
 const inputs = {};
 const panel = $('#panel'), exportBox = $('#export-box');
+let cutDeb;
 for (const g of CONTROLS) {
   const det = document.createElement('details'); det.open = g.open;
   det.innerHTML = `<summary>${g.title}</summary>`;
@@ -512,6 +494,7 @@ for (const g of CONTROLS) {
       const v = Number(inp.value); show(); markPreset(null);
       if (it.k === 'detail') { clearTimeout(deb); deb = setTimeout(() => eng.setSettings({detail: v}), 180); }
       else S[it.k] = v;
+      if (it.k === 'cut') { eng.showMask = true; clearTimeout(cutDeb); cutDeb = setTimeout(() => { autoCharacter(true); eng.showMask = eng.freeze || $('#show-mask').checked; }, 350); }
     });
     inputs[it.k] = {inp, show};
     det.appendChild(d);
@@ -520,14 +503,14 @@ for (const g of CONTROLS) {
 }
 function setVal(k, v) { if (k === 'detail') eng.setSettings({detail: v}); else S[k] = v; if (inputs[k]) { inputs[k].inp.value = v; inputs[k].show(); } }
 
-/* ---------- presets ---------- */
+/* ---------- presets: ways to move the character ---------- */
 const PRESETS = {
-  '🌸 Sakura breeze': {camera: 1, parallax: .65, particles: 1, density: .45, psize: 1, pspeed: 1, sway: .6, water: .5, sky: .45, rays: .3, bloom: .3, grade: .45, grain: .1, vignette: .3},
-  '🌧 Rainy night': {camera: 2, parallax: .45, particles: 3, density: .8, psize: 1, pspeed: 1.2, sway: .35, water: .8, sky: .3, rays: 0, bloom: .55, grade: .3, grain: .22, vignette: .55},
-  '❄ Snowfall': {camera: 2, parallax: .55, particles: 2, density: .6, psize: 1, pspeed: .8, sway: .3, water: .3, sky: .3, rays: .15, bloom: .3, grade: .25, grain: .12, vignette: .35},
-  '✨ Firefly dusk': {camera: 3, parallax: .7, particles: 4, density: .35, psize: 1, pspeed: 1, sway: .45, water: .6, sky: .35, rays: .1, bloom: .6, grade: .4, grain: .15, vignette: .5},
-  '🌅 Golden hour': {camera: 1, parallax: .6, particles: 5, density: .4, psize: 1.2, pspeed: .8, sway: .4, water: .5, sky: .5, rays: .75, bloom: .5, grade: .55, grain: .1, vignette: .3},
-  '🍃 Calm drift': {camera: 2, parallax: .5, particles: 0, density: .4, sway: .45, water: .4, sky: .4, rays: .2, bloom: .25, grade: .3, grain: .08, vignette: .25},
+  '🫧 Living portrait': {breath: .7, head: .5, body: .35, sway: .7, camera: 0, camAmt: .4, pop: .3},
+  '🍃 Wind in the hair': {breath: .5, head: .3, body: .5, sway: 1.15, camera: 2, camAmt: .3, pop: .2},
+  '😌 Calm breathing': {breath: .9, head: .2, body: .15, sway: .35, camera: 0, camAmt: .3, pop: .2},
+  '👀 Looking around': {breath: .5, head: 1.1, body: .3, sway: .55, camera: 0, camAmt: .3, pop: .2},
+  '🌀 Dreamy float': {breath: .6, head: .4, body: .7, sway: .8, camera: 1, camAmt: .45, pop: .3},
+  '🧊 3D depth': {breath: .5, head: .4, body: .3, sway: .5, camera: 3, camAmt: .7, parallax: .8, pop: .7},
 };
 const presetBox = $('#presets');
 for (const name in PRESETS) {
@@ -543,9 +526,10 @@ const state = {name: 'demo', imageURL: null, img: null, depth: null, layers: nul
 const mkCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
 function newLayers(aspect) {
   const w = aspect >= 1 ? MASK_MAX : Math.round(MASK_MAX * aspect), h = aspect >= 1 ? Math.round(MASK_MAX / aspect) : MASK_MAX;
-  state.layers = {sway: mkCanvas(w, h), water: mkCanvas(w, h), sky: mkCanvas(w, h)};
+  state.layers = {sway: mkCanvas(w, h), water: mkCanvas(w, h), sky: mkCanvas(w, h), subj: mkCanvas(w, h)};
 }
-const pushLayers = () => eng.setMasks(state.layers.sway, state.layers.water, state.layers.sky);
+const pushLayers = () => eng.setMasks(state.layers.sway, state.layers.water, state.layers.sky, state.layers.subj);
+const PAINT = ['subj', 'sway', 'water', 'sky'];
 const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 
 function updateInfo() {
@@ -566,13 +550,15 @@ async function loadFile(file) {
 }
 
 async function useImage(img, url, name) {
-  state.img = img; state.imageURL = url; state.name = name;
+  state.img = img; state.imageURL = url; state.name = name; state.seg = null;
+  setCharStatus('Character: waiting for depth…', 'busy');
   eng.setImage(img); updateInfo();
   newLayers(img.naturalWidth / img.naturalHeight); pushLayers();
   // provisional depth so motion starts instantly; AI depth replaces it
   const g = mkCanvas(64, 256), c = g.getContext('2d'), gr = c.createLinearGradient(0, 0, 0, 256);
   gr.addColorStop(0, '#000'); gr.addColorStop(.45, '#333'); gr.addColorStop(1, '#fff'); c.fillStyle = gr; c.fillRect(0, 0, 64, 256);
   state.depth = g; eng.setDepth(g); autoSky();
+  setVal('pivotX', .5); setVal('pivotY', 1); setVal('neckX', .5); setVal('neckY', .35);
   runDepth();
 }
 
@@ -616,12 +602,156 @@ async function runDepth() {
     rc.putImageData(id, 0, 0);
     const sm = mkCanvas(width, height), smc = sm.getContext('2d');
     smc.drawImage(raw, 0, 0); smc.filter = 'blur(2px)'; smc.drawImage(raw, 0, 0);
-    state.depth = sm; eng.setDepth(sm); autoSky();
+    state.depth = sm; eng.setDepth(sm); autoSky(); autoCharacter(true);
+    runSeg();
     setDepthStatus(`Depth: AI ✓ (${pipe._dev === 'webgpu' ? 'WebGPU' : 'CPU'})`, 'ok');
   } catch (e) {
     console.error(e);
     if (token === state.depthToken) setDepthStatus('Depth: simple gradient (AI unavailable offline)', '');
   }
+}
+
+/* ---------- character segmentation AI (SkyTNT anime-seg / ISNet, Apache-2.0), run locally ---------- */
+const ORT_VER = '1.31.1', SEG_URL = 'https://huggingface.co/skytnt/anime-seg/resolve/main/isnetis.onnx';
+let segSess = null, ort = null, segBuf = null;
+function setCharStatus(msg, kind) { $('#char-info').textContent = msg; $('#char-dot').className = 'dot ' + (kind || ''); }
+async function fetchCached(url, onp) {
+  let cache = null; try { cache = await caches.open('ukiyo-models'); const hit = await cache.match(url); if (hit) return new Uint8Array(await hit.arrayBuffer()); } catch {}
+  const res = await fetch(url); if (!res.ok) throw new Error('model download failed: ' + res.status);
+  const total = +res.headers.get('content-length') || 0, reader = res.body.getReader(), chunks = []; let got = 0;
+  for (;;) { const {done, value} = await reader.read(); if (done) break; chunks.push(value); got += value.length; if (total) onp(Math.round(got / total * 100)); }
+  const blob = new Blob(chunks); try { if (cache) await cache.put(url, new Response(blob)); } catch {}
+  return new Uint8Array(await blob.arrayBuffer());
+}
+async function getSeg() {
+  if (segSess) return segSess;
+  setCharStatus('Character AI: loading…', 'busy');
+  ort = await import(`https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/ort.webgpu.min.mjs`);
+  ort.env.wasm.wasmPaths = `https://cdn.jsdelivr.net/npm/onnxruntime-web@${ORT_VER}/dist/`;
+  const buf = segBuf = await fetchCached(SEG_URL, p => setCharStatus(`Character AI: downloading ${p}%`, 'busy'));
+  let err;
+  for (const ep of (navigator.gpu ? ['webgpu', 'wasm'] : ['wasm'])) {
+    try { segSess = await ort.InferenceSession.create(buf, {executionProviders: [ep]}); segSess._ep = ep; return segSess; }
+    catch (e) { err = e; console.warn('seg backend failed', ep, e); }
+  }
+  throw err;
+}
+async function runSeg() {
+  const token = state.depthToken, img = state.img;
+  try {
+    await getSeg();
+    if (token !== state.depthToken) return;
+    setCharStatus('Character AI: finding the character…', 'busy');
+    const N = 1024, iw = img.naturalWidth, ih = img.naturalHeight, k = N / Math.max(iw, ih);
+    const nw = Math.round(iw * k), nh = Math.round(ih * k), ox = (N - nw) >> 1, oy = (N - nh) >> 1;
+    const c = mkCanvas(N, N), cx = c.getContext('2d'); cx.fillStyle = '#000'; cx.fillRect(0, 0, N, N); cx.drawImage(img, ox, oy, nw, nh);
+    const px = cx.getImageData(0, 0, N, N).data, inp = new Float32Array(3 * N * N);
+    for (let p = 0; p < N * N; p++) { inp[p] = px[p * 4] / 255; inp[N * N + p] = px[p * 4 + 1] / 255; inp[2 * N * N + p] = px[p * 4 + 2] / 255; }
+    const feed = () => ({[segSess.inputNames[0]]: new ort.Tensor('float32', inp, [1, 3, N, N])});
+    let out;
+    try { out = await segSess.run(feed()); }
+    catch (e) { // some GPUs/ops are unsupported on WebGPU: fall back to CPU once and remember it
+      if (segSess._ep !== 'webgpu') throw e; console.warn('WebGPU run failed, using CPU', e);
+      setCharStatus('Character AI: finding the character (CPU)…', 'busy');
+      segSess = await ort.InferenceSession.create(segBuf, {executionProviders: ['wasm']}); segSess._ep = 'wasm';
+      out = await segSess.run(feed());
+    }
+    const sess = segSess;
+    if (token !== state.depthToken) return;
+    const m = out[sess.outputNames[0]].data, mc = mkCanvas(nw, nh), mx = mc.getContext('2d'), id = mx.createImageData(nw, nh);
+    let cover = 0;
+    for (let y = 0; y < nh; y++) for (let x = 0; x < nw; x++) { const v = Math.min(1, Math.max(0, m[(y + oy) * N + x + ox])), i = (y * nw + x) * 4; id.data[i] = id.data[i + 1] = id.data[i + 2] = 255; id.data[i + 3] = v * 255; cover += v; }
+    mx.putImageData(id, 0, 0);
+    if (cover < nw * nh * .01) { setCharStatus('Character AI: no character found — using depth', ''); return; }
+    state.seg = mc; autoCharacter(true);
+    setCharStatus(`Character: AI ✓ (${sess._ep === 'webgpu' ? 'WebGPU' : 'CPU'})`, 'ok');
+  } catch (e) {
+    console.error(e);
+    if (token === state.depthToken) setCharStatus('Character: from depth (AI unavailable)', '');
+  }
+}
+
+/* ---------- character mask: AI segmentation if available, otherwise "what pops out" of the depth map ---------- */
+function autoCharacter(withHair) {
+  const L = state.layers.subj, w = L.width, h = L.height;
+  if (state.seg) {
+    const t = mkCanvas(w, h), tc = t.getContext('2d'); tc.drawImage(state.seg, 0, 0, w, h);
+    const id = tc.getImageData(0, 0, w, h), lo = S.cut - .3, hi = S.cut + .05;
+    for (let p = 0; p < w * h; p++) id.data[p * 4 + 3] = 255 * ss(lo, hi, id.data[p * 4 + 3] / 255);
+    tc.putImageData(id, 0, 0);
+    const ctx = L.getContext('2d'); ctx.clearRect(0, 0, w, h); ctx.filter = `blur(${Math.max(1.5, w / 400)}px)`; ctx.drawImage(t, 0, 0); ctx.filter = 'none';
+    eng.setMask('subj', L); computeRig(); if (withHair) autoHair();
+    return;
+  }
+  const t = mkCanvas(w, h), tc = t.getContext('2d'); tc.drawImage(state.depth, 0, 0, w, h);
+  const d = tc.getImageData(0, 0, w, h).data, id = tc.createImageData(w, h);
+  // 1. How much does each pixel stand out from the far part of its own row?
+  //    Floors and ground are near but flat across the row, so they score ~0; a character pops out.
+  const base = new Float32Array(h), tmpRow = new Float32Array(w);
+  for (let y = 0; y < h; y++) { for (let x = 0; x < w; x++) tmpRow[x] = d[(y * w + x) * 4]; tmpRow.sort(); base[y] = tmpRow[Math.floor(w * .2)] / 255; }
+  const sb = new Float32Array(h), R = Math.max(2, h * .03 | 0);
+  for (let y = 0; y < h; y++) { let s = 0, n = 0; for (let k = -R; k <= R; k++) { const yy = y + k; if (yy >= 0 && yy < h) { s += base[yy]; n++; } } sb[y] = s / n; }
+  const thr = S.cut * .35, score = new Float32Array(w * h);
+  for (let p = 0; p < w * h; p++) { const dv = d[p * 4] / 255; score[p] = ss(thr - .05, thr + .05, dv - sb[(p / w) | 0]) * ss(.2, .35, dv); }
+  // 2. Keep the most character-like regions: big and towards the middle (not a tree at the edge).
+  const lab = new Int32Array(w * h), q = new Int32Array(w * h), comps = [];
+  for (let s0 = 0; s0 < w * h; s0++) {
+    if (lab[s0] || score[s0] < .5) continue;
+    const id_ = comps.length + 1; let qh = 0, qt = 0, area = 0, sx = 0; q[qt++] = s0; lab[s0] = id_;
+    while (qh < qt) { const p = q[qh++], x = p % w, y = (p / w) | 0; area++; sx += x;
+      if (x > 0 && !lab[p - 1] && score[p - 1] >= .5) { lab[p - 1] = id_; q[qt++] = p - 1; }
+      if (x < w - 1 && !lab[p + 1] && score[p + 1] >= .5) { lab[p + 1] = id_; q[qt++] = p + 1; }
+      if (y > 0 && !lab[p - w] && score[p - w] >= .5) { lab[p - w] = id_; q[qt++] = p - w; }
+      if (y < h - 1 && !lab[p + w] && score[p + w] >= .5) { lab[p + w] = id_; q[qt++] = p + w; } }
+    const cx = sx / area / w; comps.push(area * Math.max(.15, 1.2 - Math.abs(cx - .5) * 1.6));
+  }
+  const best = Math.max(0, ...comps), keep = comps.map(v => v >= best * .35 && v > w * h * .004);
+  for (let p = 0; p < w * h; p++) {
+    const i = p * 4, k = lab[p] && keep[lab[p] - 1];
+    id.data[i] = id.data[i + 1] = id.data[i + 2] = 255; id.data[i + 3] = k ? 255 * score[p] : 0;
+  }
+  tc.putImageData(id, 0, 0);
+  const ctx = L.getContext('2d'); ctx.clearRect(0, 0, w, h);
+  ctx.filter = `blur(${Math.max(2, w / 220)}px)`; ctx.drawImage(t, 0, 0); ctx.filter = 'none';
+  eng.setMask('subj', L);
+  computeRig();
+  if (withHair) autoHair();
+}
+/* Find the feet/bottom pivot (body sway + breathing) and the neck (head tilt) from the character mask. */
+function computeRig() {
+  const L = state.layers.subj, w = L.width, h = L.height, a = L.getContext('2d').getImageData(0, 0, w, h).data;
+  const row = new Float32Array(h); let mx = 0;
+  for (let y = 0; y < h; y++) { let s = 0; for (let x = 0; x < w; x++) s += a[(y * w + x) * 4 + 3]; row[y] = s; if (s > mx) mx = s; }
+  if (mx < 255 * 4) { setVal('pivotX', .5); setVal('pivotY', 1); setVal('neckX', .5); setVal('neckY', .35); return; }
+  let top = 0, bot = h - 1;
+  while (top < h - 1 && row[top] < mx * .03) top++;
+  while (bot > top && row[bot] < mx * .03) bot--;
+  const cropped = bot >= h * .96, span = bot - top;
+  // neck = the narrowest solid row below the head (searched in the upper part of the body)
+  const solid = y => { let n = 0; for (let x = 0; x < w; x++) if (a[(y * w + x) * 4 + 3] > 128) n++; return n; };
+  const y0 = Math.round(top + span * (cropped ? .18 : .08)), y1 = Math.round(top + span * (cropped ? .5 : .3));
+  let headW = 0; for (let y = top; y < y0; y++) headW = Math.max(headW, solid(y));
+  let neckY = top + span * (cropped ? .36 : .17), best = Infinity;
+  for (let y = y0; y <= y1; y++) { let s3 = 0; for (let k = -2; k <= 2; k++) s3 += solid(Math.min(h - 1, Math.max(0, y + k))); if (s3 < best && s3 / 5 < headW * .95) { best = s3; neckY = y; } }
+  const meanX = (y0, y1) => { let s = 0, sx = 0; for (let y = Math.max(0, y0 | 0); y <= Math.min(h - 1, y1 | 0); y++) for (let x = 0; x < w; x++) { const v = a[(y * w + x) * 4 + 3]; s += v; sx += v * x; } return s ? sx / s / w : .5; };
+  setVal('neckX', meanX(top, neckY)); setVal('neckY', neckY / h);
+  setVal('pivotX', meanX(bot - span * .15, bot)); setVal('pivotY', Math.min(1, (bot + 1) / h));
+}
+/* Hair & clothes: the outer band of the character silhouette flutters (feet stay planted). */
+function autoHair() {
+  const S2 = state.layers.subj, w = S2.width, h = S2.height, r = Math.max(3, w / 55);
+  const e = mkCanvas(w, h), ec = e.getContext('2d'); ec.filter = `blur(${r}px)`; ec.drawImage(S2, 0, 0); ec.filter = 'none';
+  const ed = ec.getImageData(0, 0, w, h).data, sd = S2.getContext('2d').getImageData(0, 0, w, h).data;
+  const L = state.layers.sway, lc = L.getContext('2d'), id = lc.createImageData(w, h);
+  const py = S.pivotY;
+  for (let p = 0; p < w * h; p++) {
+    const i = p * 4, y = ((p / w) | 0) / h, inner = ss(.8, .97, ed[i + 3] / 255), outer = ed[i + 3] / 255;
+    // band straddles the silhouette edge (a bit outside too, so loose strands move)
+    const band = Math.max(sd[i + 3] / 255 * (1 - inner), outer * .6 * (1 - sd[i + 3] / 255));
+    const plant = py > .97 ? 1 : ss(py, py - .12, y);
+    id.data[i] = id.data[i + 1] = id.data[i + 2] = 255; id.data[i + 3] = 255 * band * plant;
+  }
+  lc.putImageData(id, 0, 0); eng.setMask('sway', L);
 }
 
 function autoSky() {
@@ -745,21 +875,44 @@ function makeDemo() {
     }
   }
   for (let i = 0; i < 90; i++) { x.fillStyle = pinks[R() * 5 | 0]; x.beginPath(); x.ellipse(R() * 900, 900 + R() * 170, 5, 3, R() * 3, 0, 7); x.fill(); }
+  // character: a girl standing on the shore, silhouetted against the sunset
+  const sj = mkCanvas(W, H), j = sj.getContext('2d'), CX = 1470, F = 1010;
+  const body = new Path2D(), hair = new Path2D(), skirt = new Path2D();
+  body.ellipse(CX, F - 420, 33, 40, 0, 0, 7);                       // head
+  body.rect(CX - 8, F - 388, 16, 34);                                  // neck
+  body.moveTo(CX - 46, F - 352); body.quadraticCurveTo(CX, F - 368, CX + 46, F - 352);   // shoulders
+  body.lineTo(CX + 30, F - 268); body.lineTo(CX - 30, F - 268); body.closePath();          // torso
+  body.roundRect(CX - 24, F - 150, 17, 152, 7); body.roundRect(CX + 7, F - 150, 17, 152, 7); // legs
+  skirt.moveTo(CX - 30, F - 272); skirt.lineTo(CX + 30, F - 272);
+  skirt.quadraticCurveTo(CX + 58, F - 200, CX + 82, F - 138);
+  for (let i = 0; i <= 8; i++) skirt.lineTo(CX + 82 - i * 21, F - 138 + (i % 2 ? 9 : 0));
+  skirt.quadraticCurveTo(CX - 58, F - 200, CX - 30, F - 272); skirt.closePath();
+  hair.moveTo(CX - 36, F - 432); hair.bezierCurveTo(CX - 40, F - 478, CX + 30, F - 486, CX + 40, F - 430);
+  hair.bezierCurveTo(CX + 70, F - 390, CX + 88, F - 330, CX + 128, F - 262);
+  hair.quadraticCurveTo(CX + 104, F - 270, CX + 112, F - 240); hair.quadraticCurveTo(CX + 84, F - 268, CX + 80, F - 250);
+  hair.bezierCurveTo(CX + 60, F - 300, CX + 44, F - 350, CX + 22, F - 392); hair.quadraticCurveTo(CX - 10, F - 430, CX - 36, F - 432);
+  const arms = c => { c.lineCap = 'round'; c.beginPath(); c.moveTo(CX - 42, F - 348); c.quadraticCurveTo(CX - 58, F - 290, CX - 56, F - 222); c.moveTo(CX + 42, F - 348); c.quadraticCurveTo(CX + 60, F - 290, CX + 62, F - 226); c.stroke(); };
+  const shapes = [body, skirt, hair];
+  x.strokeStyle = 'rgba(255,186,196,.7)'; x.lineWidth = 5; for (const p of shapes) x.stroke(p); x.lineWidth = 18; arms(x);
+  x.fillStyle = '#170d26'; for (const p of shapes) x.fill(p); x.strokeStyle = '#170d26'; x.lineWidth = 13; arms(x);
+  d.fillStyle = gray(.94); for (const p of shapes) d.fill(p); d.strokeStyle = gray(.94); d.lineWidth = 15; arms(d);
+  j.fillStyle = '#fff'; for (const p of shapes) j.fill(p); j.strokeStyle = '#fff'; j.lineWidth = 17; arms(j);
+  s.fillStyle = 'rgba(255,255,255,.95)'; s.fill(hair);
+  const hem = s.createLinearGradient(0, F - 240, 0, F - 135); hem.addColorStop(0, 'rgba(255,255,255,0)'); hem.addColorStop(1, 'rgba(255,255,255,.8)');
+  s.save(); s.clip(skirt); s.fillStyle = hem; s.fillRect(CX - 100, F - 240, 200, 110); s.restore();
   const dsm = mkCanvas(W / 2, H / 2), dc = dsm.getContext('2d'); dc.drawImage(dep, 0, 0, W / 2, H / 2); dc.filter = 'blur(3px)'; dc.drawImage(dep, 0, 0, W / 2, H / 2);
-  return {img, depth: dsm, sway: sw, water: wa, sky: sk};
+  return {img, depth: dsm, sway: sw, water: wa, sky: sk, subj: sj};
 }
 async function loadDemo() {
   state.depthToken++;
   const D = makeDemo(), url = D.img.toDataURL('image/png'), img = await loadImg(url);
   state.img = img; state.imageURL = url; state.name = 'ukiyo-sakura-lake';
   eng.setImage(img); updateInfo(); newLayers(16 / 9);
-  for (const n of ['sway', 'water', 'sky']) { const L = state.layers[n]; L.getContext('2d').drawImage(D[n], 0, 0, L.width, L.height); }
-  pushLayers(); state.depth = D.depth; eng.setDepth(D.depth);
-  setDepthStatus('Depth: hand-made (demo)', 'ok');
-  for (const [k, v] of Object.entries({lightX: SX_DEMO, lightY: SY_DEMO})) setVal(k, v);
+  for (const n of PAINT) { const L = state.layers[n]; const c = L.getContext('2d'); if (n === 'subj') c.filter = 'blur(1.5px)'; c.drawImage(D[n], 0, 0, L.width, L.height); c.filter = 'none'; }
+  pushLayers(); state.depth = D.depth; eng.setDepth(D.depth); computeRig();
+  setDepthStatus('Depth: hand-made (demo)', 'ok'); setCharStatus('Character: hand-made (demo)', 'ok'); state.seg = null;
   presetBox.querySelector('.chip').click();
 }
-const SX_DEMO = 1340 / 1920, SY_DEMO = 505 / 1080;
 
 /* ---------- input: upload, drag/drop, paste ---------- */
 $('#file').addEventListener('change', e => loadFile(e.target.files[0]));
@@ -774,9 +927,9 @@ const brushEl = $('#brush');
 function setTool(t) {
   state.tool = t;
   $('#tool-seg').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.t === t));
-  const painting = ['sway', 'water', 'sky'].includes(t);
-  stage.classList.toggle('tool-paint', painting); stage.classList.toggle('tool-light', t === 'light');
-  eng.freeze = painting; eng.showMask = painting || $('#show-mask').checked;
+  const painting = PAINT.includes(t);
+  stage.classList.toggle('tool-paint', painting); stage.classList.toggle('tool-light', t === 'pins');
+  eng.freeze = painting || t === 'pins'; eng.showMask = eng.freeze || $('#show-mask').checked;
   if (!painting) brushEl.style.display = 'none';
 }
 $('#tool-seg').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTool(b.dataset.t); });
@@ -784,11 +937,13 @@ $('#mode-seg').addEventListener('click', e => { const b = e.target.closest('butt
 $('#brush-size').addEventListener('input', e => state.brush = +e.target.value);
 $('#show-mask').addEventListener('change', e => eng.showMask = e.target.checked || eng.freeze);
 $('#clear-layer').addEventListener('click', () => {
-  const t = ['sway', 'water', 'sky'].includes(state.tool) ? state.tool : null;
-  if (!t) return toast('Pick Wind, Water or Sky first, then clear that layer.');
+  const t = PAINT.includes(state.tool) ? state.tool : null;
+  if (!t) return toast('Pick Character, Hair, Water or Sky first, then clear that layer.');
   const L = state.layers[t]; L.getContext('2d').clearRect(0, 0, L.width, L.height); eng.setMask(t, L);
+  if (t === 'subj') computeRig();
 });
 $('#auto-sky').addEventListener('click', () => { autoSky(); toast('Sky detected from depth'); });
+$('#auto-char').addEventListener('click', () => { autoCharacter(true); toast('Character, hair and pivots detected'); });
 
 let painting = false, dirty = null;
 const toImg = e => { const r = canvas.getBoundingClientRect(); return eng.screenToImage((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); };
@@ -801,19 +956,25 @@ function paintAt(e) {
   dirty = state.tool;
 }
 canvas.addEventListener('pointerdown', e => {
-  if (state.tool === 'light') { const [u, v] = toImg(e); setVal('lightX', u); setVal('lightY', v); if (S.rays < .2) setVal('rays', .5); toast('Light source set'); return; }
-  if (!['sway', 'water', 'sky'].includes(state.tool)) return;
+  if (state.tool === 'pins') {
+    const [u, v] = toImg(e), r = canvas.getBoundingClientRect(), pxu = 1 / Math.min(r.width, r.height * eng.imgAspect);
+    const dn = Math.hypot((u - S.neckX) * eng.imgAspect, v - S.neckY), dp = Math.hypot((u - S.pivotX) * eng.imgAspect, v - S.pivotY);
+    state.drag = dn < dp ? 'neck' : 'pivot'; canvas.setPointerCapture(e.pointerId); movePin(e); return;
+  }
+  if (!PAINT.includes(state.tool)) return;
   painting = true; canvas.setPointerCapture(e.pointerId); paintAt(e);
 });
 canvas.addEventListener('pointermove', e => {
-  if (['sway', 'water', 'sky'].includes(state.tool)) {
+  if (PAINT.includes(state.tool)) {
     const r = canvas.getBoundingClientRect(), [sx] = [eng.canvas.width / eng.canvas.height > eng.imgAspect ? r.width : r.height * eng.imgAspect];
     const dia = state.brush * 2 * sx;
     Object.assign(brushEl.style, {display: 'block', left: (e.clientX - r.left) + 'px', top: (e.clientY - r.top) + 'px', width: dia + 'px', height: dia + 'px'});
   }
   if (painting) paintAt(e);
+  if (state.drag) movePin(e);
 });
-canvas.addEventListener('pointerup', () => painting = false);
+function movePin(e) { const [u, v] = toImg(e), k = state.drag; setVal(k + 'X', Math.min(1, Math.max(0, u))); setVal(k + 'Y', Math.min(1, Math.max(0, v))); }
+canvas.addEventListener('pointerup', () => { state.drag = null; if (painting && state.tool === 'subj') { eng.setMask('subj', state.layers.subj); computeRig(); } painting = false; });
 canvas.addEventListener('pointerleave', () => brushEl.style.display = 'none');
 
 /* ---------- preview framing ---------- */
@@ -907,7 +1068,7 @@ async function exportVideoRealtime(W, H, fps) {
 
 function playerHTML(title) {
   const data = {settings: {...S}, image: state.imageURL, depth: state.depth.toDataURL('image/png'),
-    sway: state.layers.sway.toDataURL('image/png'), water: state.layers.water.toDataURL('image/png'), sky: state.layers.sky.toDataURL('image/png')};
+    sway: state.layers.sway.toDataURL('image/png'), water: state.layers.water.toDataURL('image/png'), sky: state.layers.sky.toDataURL('image/png'), subj: state.layers.subj.toDataURL('image/png')};
   const json = JSON.stringify(data).replace(/</g, '\\u003c');
   const engineSrc = document.getElementById('engine').textContent;
   return `<!DOCTYPE html>
@@ -920,8 +1081,8 @@ var DATA=${json};
 (function(){
   function load(s){return new Promise(function(r,j){var i=new Image();i.onload=function(){r(i)};i.onerror=j;i.src=s;});}
   var c=document.getElementById('c'),e=new UkiyoEngine(c);e.setSettings(DATA.settings);
-  Promise.all([DATA.image,DATA.depth,DATA.sway,DATA.water,DATA.sky].map(load)).then(function(a){
-    e.setImage(a[0]);e.setDepth(a[1]);e.setMasks(a[2],a[3],a[4]);
+  Promise.all([DATA.image,DATA.depth,DATA.sway,DATA.water,DATA.sky,DATA.subj].map(load)).then(function(a){
+    e.setImage(a[0]);e.setDepth(a[1]);e.setMasks(a[2],a[3],a[4],a[5]);
     function size(){var d=Math.min(window.devicePixelRatio||1,2),w=Math.round(innerWidth*d),h=Math.round(innerHeight*d);if(c.width!==w||c.height!==h){c.width=w;c.height=h;}}
     var t0=performance.now();
     (function f(){size();e.render((performance.now()-t0)/1000);requestAnimationFrame(f);})();
